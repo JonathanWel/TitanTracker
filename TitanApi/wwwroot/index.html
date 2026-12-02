@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>197 cm Titan — Body & Lift Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen font-sans">
+  <div class="max-w-4xl mx-auto p-6 space-y-8">
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-zinc-800 pb-5">
+      <div>
+        <span class="text-xs uppercase tracking-widest text-emerald-400 font-semibold">197 cm (6'6") Lean Bulk</span>
+        <h1 class="text-3xl font-bold tracking-tight mt-1">TITAN TRACKER</h1>
+      </div>
+      <p class="text-sm text-zinc-400 mt-2 sm:mt-0">SQLite + .NET 10 Minimal API</p>
+    </header>
+
+    <!-- Progress Cards -->
+    <section id="cards" class="grid grid-cols-1 md:grid-cols-4 gap-4"></section>
+
+    <!-- Formulier nieuwe meting -->
+    <section class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
+      <h2 class="text-lg font-semibold mb-4">Nieuwe meting loggen</h2>
+      <form id="metricForm" class="grid grid-cols-2 md:grid-cols-6 gap-3">
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">Gewicht (kg)</label>
+          <input type="number" step="0.1" id="weightKg" required class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm focus:border-emerald-400 focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">Kuit rust (cm)</label>
+          <input type="number" step="0.1" id="calfRestCm" required class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm focus:border-emerald-400 focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">Kuit pomp (cm)</label>
+          <input type="number" step="0.1" id="calfPumpCm" required class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm focus:border-emerald-400 focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">Arm pomp (cm)</label>
+          <input type="number" step="0.1" id="armPumpCm" required class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm focus:border-emerald-400 focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">Chest (cm)</label>
+          <input type="number" step="0.1" id="chestCm" required class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm focus:border-emerald-400 focus:outline-none" />
+        </div>
+        <div class="col-span-2 md:col-span-1 flex items-end">
+          <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold rounded-lg py-2 px-4 text-sm transition">
+            Opslaan
+          </button>
+        </div>
+      </form>
+      <p id="errorMsg" class="text-red-400 text-xs mt-3 hidden"></p>
+    </section>
+
+    <!-- Historiek tabel -->
+    <section class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
+      <h2 class="text-lg font-semibold mb-4">Metingen historiek (opgeslagen in SQLite)</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="text-xs text-zinc-400 border-b border-zinc-800">
+            <tr>
+              <th class="pb-2">Datum</th>
+              <th class="pb-2">Gewicht</th>
+              <th class="pb-2">Kuit rust</th>
+              <th class="pb-2">Kuit pomp</th>
+              <th class="pb-2">Arm pomp</th>
+              <th class="pb-2">Chest</th>
+              <th class="pb-2 text-right">Actie</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody" class="divide-y divide-zinc-800"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const GOALS = { weight: 90.0, calf: 40.0, arm: 42.0 , chest: 110.0};
+    const STARTS = { weight: 77.0, calf: 35.0, arm: 38.0 , chest: 100.0};
+
+    function calcPct(current, start, goal) {
+      return Math.min(100, Math.max(0, Math.round(((current - start) / (goal - start)) * 100)));
+    }
+
+    async function loadMetrics() {
+      const res = await fetch('/api/metrics');
+      const data = await res.json();
+      const latest = data[0];
+
+      if (latest) {
+        document.getElementById('weightKg').value = latest.weightKg;
+        document.getElementById('calfRestCm').value = latest.calfRestCm;
+        document.getElementById('calfPumpCm').value = latest.calfPumpCm;
+        document.getElementById('armPumpCm').value = latest.armPumpCm;
+        document.getElementById('chestCm').value = latest.chestCm;
+
+        const cards = [
+          { title: 'Lichaamsgewicht', val: `${latest.weightKg} kg`, goal: `${GOALS.weight} kg`, pct: calcPct(latest.weightKg, STARTS.weight, GOALS.weight) },
+          { title: 'Kuit (Pomp / Rust)', val: `${latest.calfPumpCm} / ${latest.calfRestCm} cm`, goal: `${GOALS.calf} cm`, pct: calcPct(latest.calfPumpCm, STARTS.calf, GOALS.calf) },
+          { title: 'Arm (Pomp)', val: `${latest.armPumpCm} cm`, goal: `${GOALS.arm} cm`, pct: calcPct(latest.armPumpCm, STARTS.arm, GOALS.arm) },
+          { title: 'Chest', val: `${latest.chestCm} cm`, goal: `${GOALS.chest} cm`, pct: calcPct(latest.chestCm, STARTS.chest, GOALS.chest) }
+        ];
+
+        document.getElementById('cards').innerHTML = cards.map(c => `
+          <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
+            <p class="text-xs text-zinc-400">${c.title}</p>
+            <div class="flex items-baseline justify-between mt-2">
+              <span class="text-2xl font-bold">${c.val}</span>
+              <span class="text-xs text-emerald-400">Doel: ${c.goal}</span>
+            </div>
+            <div class="w-full bg-zinc-800 h-2 rounded-full mt-4 overflow-hidden">
+              <div class="bg-emerald-500 h-full rounded-full transition-all" style="width: ${c.pct}%"></div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      document.getElementById('historyBody').innerHTML = data.map(m => `
+        <tr>
+          <td class="py-3 text-zinc-400">${new Date(m.date).toLocaleDateString('nl-BE')}</td>
+          <td class="py-3 font-medium">${m.weightKg} kg</td>
+          <td class="py-3">${m.calfRestCm} cm</td>
+          <td class="py-3">${m.calfPumpCm} cm</td>
+          <td class="py-3">${m.armPumpCm} cm</td>
+          <td class="py-3">${m.chestCm} cm</td>
+          <td class="py-3 text-right">
+            <button onclick="deleteMetric(${m.id})" class="text-xs text-zinc-500 hover:text-red-400">Verwijder</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    document.getElementById('metricForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('errorMsg');
+      errEl.classList.add('hidden');
+
+      const payload = {
+        weightKg: parseFloat(document.getElementById('weightKg').value),
+        calfRestCm: parseFloat(document.getElementById('calfRestCm').value),
+        calfPumpCm: parseFloat(document.getElementById('calfPumpCm').value),
+        armPumpCm: parseFloat(document.getElementById('armPumpCm').value),
+        chestCm: parseFloat(document.getElementById('chestCm').value)
+      };
+
+      const res = await fetch('/api/metrics', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (!res.ok) {
+        errEl.textContent = await res.text();
+        errEl.classList.remove('hidden');
+        return;
+      }
+      loadMetrics();
+    });
+
+    async function deleteMetric(id) {
+      await fetch(`/api/metrics/${id}`, { method: 'DELETE' });
+      loadMetrics();
+    }
+
+    loadMetrics();
+  </script>
+</body>
+</html>

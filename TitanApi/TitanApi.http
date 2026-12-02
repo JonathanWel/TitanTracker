@@ -1,0 +1,6 @@
+@TitanApi_HostAddress = http://localhost:5032
+
+GET {{TitanApi_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
