@@ -8,6 +8,14 @@ var builder = WebApplication.CreateBuilder(args);
 // Registreer SQLite database
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite("Data Source=titan.db"));
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowReact", policy =>
+        policy.WithOrigins("http://localhost:5173")
+              .AllowAnyHeader()
+              .AllowAnyMethod());
+});
+
 
 var app = builder.Build();
 
@@ -35,6 +43,7 @@ using (var scope = app.Services.CreateScope())
 // Serveer index.html uit wwwroot en koppel de API-endpoints
 app.UseDefaultFiles();
 app.UseStaticFiles();
+app.UseCors("AllowReact");
 app.MapMetricsEndpoints();
 
 app.Run();

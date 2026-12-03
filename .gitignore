@@ -483,3 +483,9 @@ $RECYCLE.BIN/
 t i t a n . d b  
  
 *.db
+
+node_module/
+dist/
+
+node_modules/
+dist/
