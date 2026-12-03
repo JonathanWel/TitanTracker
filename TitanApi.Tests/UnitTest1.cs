@@ -1,33 +1,43 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using TitanApi.Data;
-using TitanApi.Models;
+using TitanApi.DTOs;
+using TitanApi.Services;
 
 namespace TitanApi.Tests;
 
-public class MetricsDatabaseTests 
+public class MetricServiceTests
 {
-    [Fact] 
-    public async Task CanSaveAndRetrieveBodyMetricWithChest() 
+    private static AppDbContext CreateInMemoryDb()
     {
         var options = new DbContextOptionsBuilder<AppDbContext>()
-            .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
-            .Options; 
-        
-        await using var db = new AppDbContext(options); 
-        
-        db.Metrics.Add(new BodyMetric 
-        {
-            WeightKg = 83.0, 
-            CalfRestCm = 36.0, 
-            CalfPumpCm = 37.5, 
-            ArmPumpCm = 40.5, 
-            ChestCm = 104.0 
-        }); 
-        await db.SaveChangesAsync(); 
-        
-        var saved = await db.Metrics.FirstOrDefaultAsync(); 
-        Assert.NotNull(saved); 
-        Assert.Equal(83.0, saved.WeightKg); 
-        Assert.Equal(104.0, saved.ChestCm); 
-    } 
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .Options;
+        return new AppDbContext(options);
+    }
+
+    [Fact]
+    public async Task CreateAsync_ValidMetric_SavesAndReturnsDto()
+    {
+        await using var db = CreateInMemoryDb();
+        var service = new MetricService(db);
+
+        var result = await service.CreateAsync(new CreateMetricRequest(83.0, 36.0, 37.5, 40.5, 104.0));
+
+        Assert.True(result.IsSuccess);
+        Assert.NotNull(result.Data);
+        Assert.Equal(104.0, result.Data.ChestCm);
+    }
+
+    [Fact]
+    public async Task CreateAsync_InvalidNegativeWeight_ReturnsValidationError()
+    {
+        await using var db = CreateInMemoryDb();
+        var service = new MetricService(db);
+
+        var result = await service.CreateAsync(new CreateMetricRequest(-50.0, 36.0, 37.5, 40.5, 104.0));
+
+        Assert.False(result.IsSuccess);
+        Assert.NotNull(result.Error);
+        Assert.Empty(db.Metrics);
+    }
 }

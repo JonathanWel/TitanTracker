@@ -8,6 +8,7 @@ var builder = WebApplication.CreateBuilder(args);
 // Registreer SQLite database
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite("Data Source=titan.db"));
+builder.Services.AddScoped<TitanApi.Services.IMetricService, TitanApi.Services.MetricService>();
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowReact", policy =>
