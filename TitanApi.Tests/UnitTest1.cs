@@ -40,4 +40,22 @@ public class MetricServiceTests
         Assert.NotNull(result.Error);
         Assert.Empty(db.Metrics);
     }
+
+    [Fact]
+    public async Task DeleteAsync_ExistingMetric_DeletesAndReturnsTrue()
+    {
+        await using var db = CreateInMemoryDb();
+        var service = new MetricService(db);
+
+        var createResult = await service.CreateAsync(
+            new CreateMetricRequest(83.0, 36.0, 37.5, 40.5, 104.0));
+
+        Assert.True(createResult.IsSuccess);
+        Assert.NotNull(createResult.Data);
+
+        var deleted = await service.DeleteAsync(createResult.Data.Id);
+
+        Assert.True(deleted);
+        Assert.Empty(db.Metrics);
+    }
 }
